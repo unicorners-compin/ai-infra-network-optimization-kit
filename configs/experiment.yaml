@@ -1,0 +1,24 @@
+remote:
+  host: 192.168.0.2
+  user: zyren
+  password: F1o2o3l4
+
+experiment:
+  seeds: [1, 2, 3, 4, 5]
+  repeats_per_seed: 1
+  warmup_seconds: 10
+  trial_seconds: 60
+
+workload:
+  # Replace with your actual commands on 192.168.0.2.
+  # Each command MUST print a single JSON line as defined in README.
+  baseline_cmd: "echo '{\"throughput_rps\": 8000, \"p95_ms\": 9.1, \"p99_ms\": 16.5, \"gpu_util\": 68, \"cpu_util\": 64, \"task_score\": 0.900}'"
+  adaptive_cmd: "echo '{\"throughput_rps\": 8600, \"p95_ms\": 8.0, \"p99_ms\": 13.9, \"gpu_util\": 71, \"cpu_util\": 58, \"task_score\": 0.913}'"
+
+stress:
+  enabled: false
+  # Optional: apply temporary netem on remote host if your workload path uses given iface
+  iface: eno2
+  delay_ms: 2
+  jitter_ms: 1
+  loss_pct: 0.1
