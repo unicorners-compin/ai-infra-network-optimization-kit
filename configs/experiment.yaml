@@ -1,7 +1,7 @@
 remote:
   host: 192.168.0.2
   user: zyren
-  password: F1o2o3l4
+  password: CHANGE_ME
 
 experiment:
   seeds: [1, 2, 3, 4, 5]

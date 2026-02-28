@@ -15,6 +15,7 @@ This kit is for paper-style A/B validation on a single server (no cluster requir
 
 ## Quick Start
 1. Edit `configs/experiment.yaml` to set remote host and your workload commands.
+   - Set `remote.password` to your actual SSH password locally (do not commit secrets).
 2. Run hardware probe:
    ```bash
    bash scripts/remote_probe.sh
