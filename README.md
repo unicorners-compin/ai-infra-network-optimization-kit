@@ -3,12 +3,12 @@
 This kit is for paper-style A/B validation on a single server (no cluster required).
 
 ## Goal
-- Compare `baseline` vs `adaptive` scheduling under controlled network stress.
+- Compare multiple policies (`static`, `heuristic`, `slo_aware`, `adaptive`) under controlled network stress.
 - Report both system and task metrics with multi-seed statistics.
 
 ## Directory
 - `configs/experiment.yaml`: experiment settings
-- `scripts/run_ab_experiment.py`: run A/B trials and collect raw metrics
+- `scripts/run_ab_experiment.py`: run multi-policy trials and collect raw metrics
 - `scripts/analyze_ab.py`: compute mean/std/improvement/95% CI
 - `scripts/remote_probe.sh`: quick remote hardware/software probe
 - `scripts/training_ab_runner.py`: minimal train-loop benchmark for baseline/adaptive
@@ -22,13 +22,13 @@ This kit is for paper-style A/B validation on a single server (no cluster requir
    ```bash
    bash scripts/remote_probe.sh
    ```
-3. Run A/B experiment:
+3. Run experiment:
    ```bash
    python3 scripts/run_ab_experiment.py --config configs/experiment.yaml
    ```
 4. Analyze:
    ```bash
-   python3 scripts/analyze_ab.py --input results/latest/raw_results.csv --output results/latest/summary.csv
+   python3 scripts/analyze_ab.py --input results/latest/raw_results.csv --output results/latest/summary.csv --reference-policy static
    ```
 
 ## What You Need To Fill

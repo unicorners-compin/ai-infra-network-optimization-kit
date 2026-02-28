@@ -10,7 +10,9 @@ experiment:
   trial_seconds: 60
 
 workload:
-  baseline_cmd: "python3 scripts/training_ab_runner.py --policy baseline --seed ${SEED} --warmup-sec ${WARMUP_SEC} --trial-sec ${TRIAL_SEC}"
+  static_cmd: "python3 scripts/training_ab_runner.py --policy static --seed ${SEED} --warmup-sec ${WARMUP_SEC} --trial-sec ${TRIAL_SEC}"
+  heuristic_cmd: "python3 scripts/training_ab_runner.py --policy heuristic --seed ${SEED} --warmup-sec ${WARMUP_SEC} --trial-sec ${TRIAL_SEC}"
+  slo_aware_cmd: "python3 scripts/training_ab_runner.py --policy slo_aware --seed ${SEED} --warmup-sec ${WARMUP_SEC} --trial-sec ${TRIAL_SEC}"
   adaptive_cmd: "python3 scripts/training_ab_runner.py --policy adaptive --seed ${SEED} --warmup-sec ${WARMUP_SEC} --trial-sec ${TRIAL_SEC}"
 
 runtime:

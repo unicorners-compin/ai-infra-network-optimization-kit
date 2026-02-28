@@ -126,13 +126,22 @@ def main():
         )
         run_remote(remote["host"], remote["user"], remote["password"], stress_cmd)
 
+    policy_order = ["static", "heuristic", "slo_aware", "adaptive", "baseline"]
+    policy_cmds = []
+    for p in policy_order:
+        key = f"{p}_cmd"
+        if key in wl and wl[key]:
+            policy_cmds.append((p, wl[key]))
+    if not policy_cmds:
+        raise RuntimeError("No policy commands found in workload config.")
+
     with raw_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
 
         for seed in exp["seeds"]:
             for repeat in range(int(exp["repeats_per_seed"])):
-                for policy, cmd in (("baseline", wl["baseline_cmd"]), ("adaptive", wl["adaptive_cmd"])):
+                for policy, cmd in policy_cmds:
                     remote_cmd = (
                         f"export SEED={seed} WARMUP_SEC={exp['warmup_seconds']} TRIAL_SEC={exp['trial_seconds']}; "
                         f"cd {shlex.quote(remote_workdir)}; {cmd}"

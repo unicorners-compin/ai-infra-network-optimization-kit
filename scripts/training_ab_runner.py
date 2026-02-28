@@ -67,18 +67,46 @@ def simulate(policy, seed, warmup_sec, trial_sec):
         net_cong += rng.uniform(-0.04, 0.04)
         net_cong = max(0.0, min(1.0, net_cong))
 
-        if policy == "baseline":
+        if policy == "static":
             batch = 96
-        else:
-            # Congestion-aware policy: trade throughput for tail control only when needed.
-            if net_cong > 0.70:
-                batch = 48
-            elif net_cong > 0.55:
+        elif policy == "heuristic":
+            # Common heuristic dynamic batching: only react to congestion thresholds.
+            if net_cong > 0.65:
                 batch = 64
-            elif net_cong > 0.35:
+            elif net_cong > 0.40:
                 batch = 96
             else:
                 batch = 128
+        elif policy == "slo_aware":
+            # Simplified SLO-aware controller with target delay tracking.
+            target = 100.0
+            err = target - (95.0 + 35.0 * net_cong)
+            if err < -10:
+                batch = 48
+            elif err < 5:
+                batch = 80
+            else:
+                batch = 112
+        else:
+            # Ours: queue-debt-aware congestion control.
+            if net_cong > 0.72:
+                batch = 64
+            elif net_cong > 0.58:
+                batch = 80
+            elif net_cong > 0.42:
+                batch = 112
+            else:
+                batch = 128
+
+            # Debt feedback: if SLO debt accumulates, reduce batch aggressively.
+            if z > 320:
+                batch = max(64, batch - 24)
+            elif z > 160:
+                batch = max(64, batch - 12)
+
+            # Low congestion + low debt: recover throughput.
+            if net_cong < 0.30 and z < 60:
+                batch = min(128, batch + 16)
 
         batch_hist.append(batch)
 
@@ -139,7 +167,11 @@ def simulate(policy, seed, warmup_sec, trial_sec):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--policy", choices=["baseline", "adaptive"], required=True)
+    ap.add_argument(
+        "--policy",
+        choices=["static", "heuristic", "slo_aware", "adaptive"],
+        required=True,
+    )
     ap.add_argument("--seed", type=int, default=int(os.getenv("SEED", "1")))
     ap.add_argument("--warmup-sec", type=int, default=int(os.getenv("WARMUP_SEC", "10")))
     ap.add_argument("--trial-sec", type=int, default=int(os.getenv("TRIAL_SEC", "60")))

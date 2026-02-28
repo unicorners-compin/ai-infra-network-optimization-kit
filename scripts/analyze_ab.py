@@ -36,6 +36,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
+    ap.add_argument("--reference-policy", default="static")
     args = ap.parse_args()
 
     data = defaultdict(list)
@@ -50,41 +51,43 @@ def main():
                 if v is not None:
                     data[(p, m)].append(v)
 
+    policies = sorted({k[0] for k in data.keys()})
     rows = []
     for m in METRICS:
-        b = data.get(("baseline", m), [])
-        a = data.get(("adaptive", m), [])
-        if not b or not a:
+        ref_vals = data.get((args.reference_policy, m), [])
+        m_ref = mean(ref_vals) if ref_vals else None
+        for p in policies:
+            vals = data.get((p, m), [])
+            if not vals:
+                rows.append({
+                    "metric": m,
+                    "policy": p,
+                    "mean": "NA",
+                    "ci95": "NA",
+                    "n": 0,
+                    f"improvement_vs_{args.reference_policy}_pct": "NA",
+                })
+                continue
+            mp = mean(vals)
+            cp = ci95(vals)
+            if m_ref is None or m_ref == 0:
+                imp = "NA"
+            elif p == args.reference_policy:
+                imp = 0.0
+            elif m in LOWER_IS_BETTER:
+                imp = ((m_ref - mp) / m_ref) * 100.0
+            else:
+                imp = ((mp - m_ref) / m_ref) * 100.0
             rows.append({
                 "metric": m,
-                "baseline_mean": "NA",
-                "adaptive_mean": "NA",
-                "improvement_pct": "NA",
-                "baseline_ci95": "NA",
-                "adaptive_ci95": "NA",
-                "n_baseline": len(b),
-                "n_adaptive": len(a),
+                "policy": p,
+                "mean": f"{mp:.6f}",
+                "ci95": f"{cp:.6f}",
+                "n": len(vals),
+                f"improvement_vs_{args.reference_policy}_pct": (
+                    f"{imp:.4f}" if isinstance(imp, float) else "NA"
+                ),
             })
-            continue
-
-        mb, ma = mean(b), mean(a)
-        cb, ca = ci95(b), ci95(a)
-
-        if m in LOWER_IS_BETTER:
-            imp = ((mb - ma) / mb) * 100.0 if mb != 0 else 0.0
-        else:
-            imp = ((ma - mb) / mb) * 100.0 if mb != 0 else 0.0
-
-        rows.append({
-            "metric": m,
-            "baseline_mean": f"{mb:.6f}",
-            "adaptive_mean": f"{ma:.6f}",
-            "improvement_pct": f"{imp:.4f}",
-            "baseline_ci95": f"{cb:.6f}",
-            "adaptive_ci95": f"{ca:.6f}",
-            "n_baseline": len(b),
-            "n_adaptive": len(a),
-        })
 
     with open(args.output, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
