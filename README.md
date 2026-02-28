@@ -11,11 +11,13 @@ This kit is for paper-style A/B validation on a single server (no cluster requir
 - `scripts/run_ab_experiment.py`: run A/B trials and collect raw metrics
 - `scripts/analyze_ab.py`: compute mean/std/improvement/95% CI
 - `scripts/remote_probe.sh`: quick remote hardware/software probe
+- `scripts/training_ab_runner.py`: minimal train-loop benchmark for baseline/adaptive
 - `results/`: raw and summarized outputs
 
 ## Quick Start
 1. Edit `configs/experiment.yaml` to set remote host and your workload commands.
    - Set `remote.password` to your actual SSH password locally (do not commit secrets).
+   - Current default workload is training mode (`training_ab_runner.py`) with baseline/adaptive policies.
 2. Run hardware probe:
    ```bash
    bash scripts/remote_probe.sh

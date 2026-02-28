@@ -4,6 +4,7 @@ import csv
 import datetime as dt
 import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -54,6 +55,37 @@ def run_remote(host, user, password, cmd):
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 
+def run_local(cmd):
+    p = subprocess.run(cmd, capture_output=True, text=True, shell=True)
+    return p.returncode, p.stdout.strip(), p.stderr.strip()
+
+
+def sync_scripts_to_remote(project_root: Path, remote_cfg: dict, remote_workdir: str):
+    host = remote_cfg["host"]
+    user = remote_cfg["user"]
+    password = remote_cfg["password"]
+    q_workdir = shlex.quote(remote_workdir)
+
+    mkdir_cmd = (
+        f"sshpass -p {shlex.quote(password)} ssh -o StrictHostKeyChecking=no "
+        f"-o UserKnownHostsFile=/tmp/codex_known_hosts {shlex.quote(user)}@{shlex.quote(host)} "
+        f"{shlex.quote('mkdir -p ' + remote_workdir + '/scripts')}"
+    )
+    rc, out, err = run_local(mkdir_cmd)
+    if rc != 0:
+        raise RuntimeError(f"remote mkdir failed: {err or out}")
+
+    scp_cmd = (
+        f"sshpass -p {shlex.quote(password)} scp -q -o StrictHostKeyChecking=no "
+        f"-o UserKnownHostsFile=/tmp/codex_known_hosts "
+        f"{shlex.quote(str(project_root / 'scripts' / 'training_ab_runner.py'))} "
+        f"{shlex.quote(user)}@{shlex.quote(host)}:{q_workdir}/scripts/"
+    )
+    rc, out, err = run_local(scp_cmd)
+    if rc != 0:
+        raise RuntimeError(f"scp failed: {err or out}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
@@ -64,6 +96,7 @@ def main():
     exp = cfg["experiment"]
     wl = cfg["workload"]
     stress = cfg.get("stress", {})
+    runtime = cfg.get("runtime", {})
 
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = Path(__file__).resolve().parents[1] / "results" / ts
@@ -75,6 +108,11 @@ def main():
         "throughput_rps", "p95_ms", "p99_ms", "gpu_util", "cpu_util", "task_score",
         "raw_stdout", "raw_stderr", "returncode",
     ]
+
+    project_root = Path(__file__).resolve().parents[1]
+    remote_workdir = str(runtime.get("remote_workdir", "/tmp/ai_infra_network_opt"))
+    if runtime.get("sync_scripts", False):
+        sync_scripts_to_remote(project_root, remote, remote_workdir)
 
     # Optional stress setup
     if stress.get("enabled", False):
@@ -97,7 +135,7 @@ def main():
                 for policy, cmd in (("baseline", wl["baseline_cmd"]), ("adaptive", wl["adaptive_cmd"])):
                     remote_cmd = (
                         f"export SEED={seed} WARMUP_SEC={exp['warmup_seconds']} TRIAL_SEC={exp['trial_seconds']}; "
-                        f"{cmd}"
+                        f"cd {shlex.quote(remote_workdir)}; {cmd}"
                     )
                     rc, out, err = run_remote(remote["host"], remote["user"], remote["password"], remote_cmd)
 
